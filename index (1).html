@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>97 Motowash — Finance Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e0e10;
+      --surface: #18181b;
+      --surface2: #1f1f23;
+      --border: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.13);
+      --text: #f4f4f5;
+      --muted: #71717a;
+      --accent: #3b82f6;
+      --accent2: #22c55e;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+      --font: 'Sora', sans-serif;
+      --mono: 'DM Mono', monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    /* TOP BAR */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .topbar-logo {
+      width: 32px; height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+    .topbar-name {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .topbar-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .topbar-right {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    /* MAIN */
+    .main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    /* FILTER BAR */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .filter-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .pill {
+      font-size: 12px;
+      font-family: var(--mono);
+      padding: 5px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border2);
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill:hover { border-color: var(--accent); color: var(--text); }
+    .pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .filter-divider { width: 1px; height: 24px; background: var(--border2); }
+    .date-input {
+      font-size: 12px;
+      font-family: var(--mono);
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border2);
+      background: var(--surface2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .date-input:focus { outline: none; border-color: var(--accent); }
+    .btn-reset {
+      font-size: 11px;
+      font-family: var(--mono);
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border2);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-reset:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* KPI CARDS */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .kpi-card:hover { border-color: var(--border2); }
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+    .kpi-card.blue::before { background: var(--accent); }
+    .kpi-card.green::before { background: var(--accent2); }
+    .kpi-card.gold::before { background: var(--gold); }
+    .kpi-card.red::before { background: var(--danger); }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      font-family: var(--mono);
+      margin-bottom: 4px;
+    }
+    .kpi-value.blue { color: var(--accent); }
+    .kpi-value.green { color: var(--accent2); }
+    .kpi-value.gold { color: var(--gold); }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* CHART SECTIONS */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+    .charts-duo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card-title {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .chart-wrap { position: relative; }
+
+    /* EMPLOYEE BARS */
+    .emp-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .emp-row:last-child { margin-bottom: 0; }
+    .emp-name {
+      width: 64px;
+      font-size: 12px;
+      font-family: var(--mono);
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+    .emp-bar-bg {
+      flex: 1;
+      height: 6px;
+      background: var(--surface2);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .emp-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.6s cubic-bezier(0.16,1,0.3,1);
+    }
+    .emp-meta {
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--muted);
+      min-width: 110px;
+      text-align: right;
+    }
+
+    /* TABLE */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      font-size: 10px;
+      font-family: var(--mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: left;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface2); }
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      font-family: var(--mono);
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+    .tag.premium { background: rgba(59,130,246,0.15); color: #60a5fa; }
+    .tag.reguler { background: rgba(34,197,94,0.15); color: #4ade80; }
+    .tag.gold { background: rgba(245,158,11,0.15); color: #fbbf24; }
+    .green { color: var(--accent2); }
+
+    /* LEGEND */
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; font-family: var(--mono); color: var(--muted); }
+    .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+    /* EMPTY STATE */
+    .empty { text-align: center; padding: 3rem; color: var(--muted); font-family: var(--mono); font-size: 13px; }
+
+    /* FOOTER */
+    .footer { text-align: center; padding: 2rem; color: var(--muted); font-size: 11px; font-family: var(--mono); border-top: 1px solid var(--border); margin-top: 2rem; }
+
+    @media (max-width: 700px) {
+      .charts-row, .charts-duo { grid-template-columns: 1fr; }
+      .main { padding: 1rem; }
+      .topbar { padding: 0 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-brand">
+    <div class="topbar-logo">🏍</div>
+    <div>
+      <div class="topbar-name">97 Motowash</div>
+      <div class="topbar-sub">Finance Dashboard</div>
+    </div>
+  </div>
+  <div class="topbar-right" id="lastUpdated">—</div>
+</nav>
+
+<main class="main">
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar">
+    <span class="filter-label">Karyawan</span>
+    <div class="filter-group" id="empPills"></div>
+    <div class="filter-divider"></div>
+    <span class="filter-label">Dari</span>
+    <input type="date" class="date-input" id="dateFrom" />
+    <span class="filter-label">Sampai</span>
+    <input type="date" class="date-input" id="dateTo" />
+    <button class="btn-reset" onclick="resetFilters()">Reset</button>
+  </div>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- CHARTS ROW -->
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-title">Pendapatan harian</div>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>Total</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#22c55e"></span>Hak karyawan</div>
+      </div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="revenueChart" role="img" aria-label="Grafik pendapatan harian">Pendapatan harian cuci motor.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Performa karyawan</div>
+      <div id="empBars"></div>
+    </div>
+  </div>
+
+  <!-- CHARTS DUO -->
+  <div class="charts-duo">
+    <div class="card">
+      <div class="card-title">Distribusi paket</div>
+      <div class="chart-wrap" style="height:200px">
+        <canvas id="paketChart" role="img" aria-label="Distribusi paket cuci motor">Distribusi paket.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Ukuran motor</div>
+      <div class="chart-wrap" style="height:200px">
+        <canvas id="ukuranChart" role="img" aria-label="Distribusi ukuran motor">Distribusi ukuran motor.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANSACTION TABLE -->
+  <div class="card">
+    <div class="card-title">Rincian per hari</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Motor</th>
+            <th>Total omzet</th>
+            <th>Hak karyawan</th>
+            <th>Margin</th>
+            <th>%</th>
+          </tr>
+        </thead>
+        <tbody id="dailyBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">97 Motowash Finance Dashboard · Data dari Google Sheets</footer>
+
+<script>
+const RAW = [
+  {d:'2026-05-03',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Reguler',ukuran:'L',harga:25000,hak:10000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Reguler',ukuran:'M',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Reguler',ukuran:'M',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'AGUNG',paket:'Gold',ukuran:'M',harga:55000,hak:22000},
+  {d:'2026-05-03',nama:'FADIL',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-03',nama:'FADIL',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'FADIL',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-03',nama:'FADIL',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'FADIL',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'FADIL',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'FADIL',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-03',nama:'FADIL',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'FADIL',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'FADIL',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'FADIL',paket:'Reguler',ukuran:'M',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'FADIL',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-03',nama:'FADIL',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-03',nama:'FADIL',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'PUNGKI',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-03',nama:'PUNGKI',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'PUNGKI',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'PUNGKI',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'PUNGKI',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-03',nama:'PUNGKI',paket:'Premium',ukuran:'L',harga:30000,hak:12000},
+  {d:'2026-05-03',nama:'PUNGKI',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Gold',ukuran:'M',harga:55000,hak:22000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-03',nama:'ANWAR',paket:'Gold',ukuran:'M',harga:55000,hak:22000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Reguler',ukuran:'M',harga:20000,hak:8000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Reguler',ukuran:'M',harga:20000,hak:8000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Reguler',ukuran:'M',harga:20000,hak:8000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Reguler',ukuran:'L',harga:25000,hak:10000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-04',nama:'AGUNG',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-04',nama:'FADIL',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-04',nama:'FADIL',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-04',nama:'FADIL',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-04',nama:'FADIL',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-04',nama:'FADIL',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-04',nama:'FADIL',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-04',nama:'FADIL',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-04',nama:'FADIL',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-04',nama:'FADIL',paket:'Gold',ukuran:'S',harga:55000,hak:22000},
+  {d:'2026-05-04',nama:'FADIL',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-04',nama:'FADIL',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-04',nama:'FADIL',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-04',nama:'FADIL',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-04',nama:'ANWAR',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-04',nama:'ANWAR',paket:'Premium',ukuran:'S',harga:20000,hak:8000},
+  {d:'2026-05-04',nama:'ANWAR',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-04',nama:'ANWAR',paket:'Premium',ukuran:'M',harga:25000,hak:10000},
+  {d:'2026-05-04',nama:'ANWAR',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+  {d:'2026-05-04',nama:'ANWAR',paket:'Reguler',ukuran:'S',harga:15000,hak:6000},
+];
+
+const EMP_COLORS = { AGUNG:'#3b82f6', FADIL:'#22c55e', PUNGKI:'#f59e0b', ANWAR:'#f97316' };
+const PKT_COLORS = { Premium:'#3b82f6', Reguler:'#22c55e', Gold:'#f59e0b' };
+const UKR_COLORS = { S:'#22c55e', M:'#3b82f6', L:'#f59e0b' };
+
+let activeEmp = 'Semua';
+let charts = {};
+
+function fmt(n) { return 'Rp ' + Math.round(n).toLocaleString('id-ID'); }
+function fmtShort(n) { return n >= 1000000 ? 'Rp '+(n/1000000).toFixed(1)+'jt' : 'Rp '+(n/1000)+'rb'; }
+
+function getDateRange() {
+  const from = document.getElementById('dateFrom').value;
+  const to = document.getElementById('dateTo').value;
+  return { from, to };
+}
+
+function filtered() {
+  const { from, to } = getDateRange();
+  return RAW.filter(r => {
+    if (activeEmp !== 'Semua' && r.nama !== activeEmp) return false;
+    if (from && r.d < from) return false;
+    if (to && r.d > to) return false;
+    return true;
+  });
+}
+
+function resetFilters() {
+  activeEmp = 'Semua';
+  document.getElementById('dateFrom').value = '';
+  document.getElementById('dateTo').value = '';
+  refresh();
+}
+
+function buildPills() {
+  const emps = ['Semua', ...new Set(RAW.map(r => r.nama))];
+  document.getElementById('empPills').innerHTML = emps.map(e =>
+    `<button class="pill ${e===activeEmp?'active':''}" onclick="setEmp('${e}')">${e}</button>`
+  ).join('');
+}
+
+window.setEmp = function(e) { activeEmp = e; refresh(); };
+
+function buildKPI() {
+  const data = filtered();
+  if (!data.length) {
+    document.getElementById('kpiGrid').innerHTML = '<div class="empty">Tidak ada data untuk filter ini.</div>';
+    return;
+  }
+  const rev = data.reduce((s,r) => s+r.harga, 0);
+  const hak = data.reduce((s,r) => s+r.hak, 0);
+  const margin = rev - hak;
+  const pct = Math.round(margin/rev*100);
+  const avg = Math.round(rev/data.length);
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card blue"><div class="kpi-label">Total pendapatan</div><div class="kpi-value blue">${fmt(rev)}</div><div class="kpi-sub">${data.length} motor dicuci</div></div>
+    <div class="kpi-card red"><div class="kpi-label">Hak karyawan</div><div class="kpi-value" style="color:#f97316">${fmt(hak)}</div><div class="kpi-sub">dari total omzet</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Margin bersih</div><div class="kpi-value green">${fmt(margin)}</div><div class="kpi-sub">${pct}% dari pendapatan</div></div>
+    <div class="kpi-card gold"><div class="kpi-label">Rata-rata / motor</div><div class="kpi-value gold">${fmt(avg)}</div><div class="kpi-sub">per transaksi</div></div>
+  `;
+}
+
+function buildRevChart() {
+  const data = filtered();
+  const byDate = {};
+  data.forEach(r => { if(!byDate[r.d]) byDate[r.d]={rev:0,hak:0}; byDate[r.d].rev+=r.harga; byDate[r.d].hak+=r.hak; });
+  const dates = Object.keys(byDate).sort();
+  const labels = dates.map(d => { const p=d.split('-'); return p[2]+'/'+p[1]; });
+  const revs = dates.map(d => byDate[d].rev);
+  const haks = dates.map(d => byDate[d].hak);
+  if (charts.rev) charts.rev.destroy();
+  charts.rev = new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label:'Total', data:revs, backgroundColor:'#3b82f6', borderRadius:4 },
+      { label:'Hak', data:haks, backgroundColor:'#22c55e', borderRadius:4 }
+    ]},
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ ticks:{ color:'#71717a', font:{size:10}, autoSkip:false, maxRotation:45 }, grid:{ display:false } },
+        y:{ ticks:{ color:'#71717a', font:{size:10}, callback:v=>fmtShort(v) }, grid:{ color:'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+}
+
+function buildDonut(id, countObj, colors) {
+  if (charts[id]) charts[id].destroy();
+  const keys = Object.keys(countObj);
+  charts[id] = new Chart(document.getElementById(id), {
+    type:'doughnut',
+    data:{ labels:keys, datasets:[{ data:Object.values(countObj), backgroundColor:keys.map(k=>colors[k]||'#888'), borderWidth:1, borderColor:'#18181b' }] },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'62%',
+      plugins:{ legend:{ position:'bottom', labels:{ color:'#71717a', font:{size:11}, padding:10, boxWidth:10 } } }
+    }
+  });
+}
+
+function buildEmpBars() {
+  const data = RAW.filter(r => {
+    const { from, to } = getDateRange();
+    if (from && r.d < from) return false;
+    if (to && r.d > to) return false;
+    return true;
+  });
+  const emp = {};
+  new Set(RAW.map(r=>r.nama)).forEach(n => emp[n]={rev:0,count:0});
+  data.forEach(r => { emp[r.nama].rev+=r.harga; emp[r.nama].count++; });
+  const maxRev = Math.max(...Object.values(emp).map(e=>e.rev));
+  document.getElementById('empBars').innerHTML = Object.entries(emp).map(([name,e]) => `
+    <div class="emp-row">
+      <span class="emp-name" style="color:${EMP_COLORS[name]||'#fff'}">${name}</span>
+      <div class="emp-bar-bg"><div class="emp-bar-fill" style="width:${maxRev?Math.round(e.rev/maxRev*100):0}%;background:${EMP_COLORS[name]||'#888'}"></div></div>
+      <span class="emp-meta">${fmtShort(e.rev)} · ${e.count}x</span>
+    </div>
+  `).join('');
+}
+
+function buildTable() {
+  const data = filtered();
+  const byDate = {};
+  data.forEach(r => { if(!byDate[r.d]) byDate[r.d]={motor:0,rev:0,hak:0}; byDate[r.d].motor++; byDate[r.d].rev+=r.harga; byDate[r.d].hak+=r.hak; });
+  if (!Object.keys(byDate).length) { document.getElementById('dailyBody').innerHTML = '<tr><td colspan="6" class="empty">Tidak ada data.</td></tr>'; return; }
+  document.getElementById('dailyBody').innerHTML = Object.entries(byDate).sort((a,b)=>a[0].localeCompare(b[0])).map(([d,v]) => {
+    const margin = v.rev - v.hak;
+    const pct = Math.round(margin/v.rev*100);
+    const parts = d.split('-');
+    return `<tr>
+      <td>${parts[2]} Mei ${parts[0]}</td>
+      <td>${v.motor}</td>
+      <td>${fmt(v.rev)}</td>
+      <td>${fmt(v.hak)}</td>
+      <td class="green">${fmt(margin)}</td>
+      <td class="green">${pct}%</td>
+    </tr>`;
+  }).join('');
+}
+
+function buildPaket() {
+  const data = filtered();
+  const pkt = {};
+  data.forEach(r => { pkt[r.paket]=(pkt[r.paket]||0)+1; });
+  buildDonut('paketChart', pkt, PKT_COLORS);
+}
+
+function buildUkuran() {
+  const data = filtered();
+  const ukr = {};
+  data.forEach(r => { ukr[r.ukuran]=(ukr[r.ukuran]||0)+1; });
+  const labeled = {};
+  Object.entries(ukr).forEach(([k,v]) => { labeled[k==='S'?'Small':k==='M'?'Medium':'Large']=v; });
+  buildDonut('ukuranChart', labeled, {'Small':'#22c55e','Medium':'#3b82f6','Large':'#f59e0b'});
+}
+
+function refresh() {
+  buildPills();
+  buildKPI();
+  buildRevChart();
+  buildEmpBars();
+  buildPaket();
+  buildUkuran();
+  buildTable();
+}
+
+document.getElementById('dateFrom').addEventListener('change', refresh);
+document.getElementById('dateTo').addEventListener('change', refresh);
+
+document.getElementById('lastUpdated').textContent = 'Update: ' + new Date().toLocaleDateString('id-ID', {day:'numeric',month:'long',year:'numeric'});
+
+refresh();
+</script>
+</body>
+</html>
